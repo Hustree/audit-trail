@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { saveAs } from 'file-saver';
 import { AuditTrailService } from '../../services/audit-trail.service';
 import { AuditTrail } from '../../models/audit-trail.model';
+import { csvCell } from '../../shared/csv.util';
 import { IconComponent } from '../../shared/icon.component';
 import { DiffViewerComponent } from '../../shared/diff-viewer.component';
 import { TweaksService } from '../../shared/tweaks.service';
@@ -14,6 +15,7 @@ import {
   dayLabel,
   fmtDate,
   leftClass,
+  localDateKey,
   nodeClass,
   parseSnapshot,
   relTime,
@@ -96,7 +98,7 @@ export class AuditTrailComponent {
       if (f.action !== 'All' && e.actionType !== f.action) return false;
       if (f.module !== 'All' && e.module !== f.module) return false;
       if (f.by && !e.createdBy.toLowerCase().includes(f.by.toLowerCase())) return false;
-      if (f.date && new Date(e.createdAt).toISOString().slice(0, 10) !== f.date) return false;
+      if (f.date && localDateKey(e.createdAt) !== f.date) return false;
       if (f.q) {
         const hay = (
           e.tableName +
@@ -230,7 +232,7 @@ export class AuditTrailComponent {
           this.toasts.notify({
             type: 'warn',
             title: 'Could not restore',
-            msg: 'A live record with that reference already exists.',
+            msg: err.error?.message ?? 'A live record with that reference already exists.',
           });
         } else {
           this.toasts.notify({ type: 'warn', title: 'Restore failed', msg: 'Please try again.' });
@@ -258,7 +260,6 @@ export class AuditTrailComponent {
   exportCsv(): void {
     const rows = this.rows();
     const head = ['id', 'table', 'module', 'action', 'createdBy', 'createdAt', 'old', 'new'];
-    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [head.join(',')].concat(
       rows.map((e) =>
         [
@@ -271,7 +272,7 @@ export class AuditTrailComponent {
           JSON.stringify(e.oldObj || {}),
           JSON.stringify(e.newObj || {}),
         ]
-          .map(esc)
+          .map(csvCell)
           .join(','),
       ),
     );

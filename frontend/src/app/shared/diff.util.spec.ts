@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeDiff, parseSnapshot, fmtVal, changedFields } from './diff.util';
+import { computeDiff, parseSnapshot, fmtVal, changedFields, localDateKey } from './diff.util';
 
 /**
  * The signature logic of the app: the field-by-field old-vs-new diff that drives
@@ -75,5 +75,18 @@ describe('fmtVal', () => {
     expect(fmtVal(true)).toBe('true');
     expect(fmtVal(null)).toBe('');
     expect(fmtVal({ a: 1 })).toBe('{"a":1}');
+  });
+});
+
+describe('localDateKey', () => {
+  it('gives the local calendar day of a zone-less UTC timestamp', () => {
+    const d = new Date('2026-03-05T23:30:00Z');
+    const expected = [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, '0'),
+      String(d.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    expect(localDateKey('2026-03-05T23:30:00')).toBe(expected);
   });
 });

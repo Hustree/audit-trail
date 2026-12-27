@@ -111,6 +111,13 @@ export function toDate(iso: string): Date {
   return new Date(iso);
 }
 
+/** "YYYY-MM-DD" in the viewer's time zone, the format a date input gives. */
+export function localDateKey(iso: string): string {
+  const d = toDate(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function fmtDate(iso: string): string {
   const d = toDate(iso);
   return (
