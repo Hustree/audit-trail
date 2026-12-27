@@ -55,7 +55,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
-    SeedData(db);
+    SeedData(db, scope.ServiceProvider.GetRequiredService<AuditState>());
 }
 
 var api = app.MapGroup("/api");
@@ -205,8 +205,22 @@ api.MapPost("/audit-trail/{id:int}/restore", async (AppDbContext db, ICurrentUse
         return Results.NotFound(new { message = "Audit entry not found." });
     }
 
+    if (entry.ActionType != nameof(ActionType.Delete))
+    {
+        return Results.BadRequest(new { message = "Only a Delete entry can be restored." });
+    }
+
     var snapshot = ParseSnapshot(entry.OldData);
     var referenceCode = entry.ReferenceCode;
+
+    // An older Delete holds an older snapshot: restoring it would throw away later edits.
+    var superseded = await db.AuditTrails.AnyAsync(a =>
+        a.Id > entry.Id && a.Module == entry.Module && a.ReferenceCode == referenceCode &&
+        a.ActionType == nameof(ActionType.Delete));
+    if (superseded)
+    {
+        return Results.Conflict(new { message = $"'{referenceCode}' was deleted again later. Restore the newest Delete entry." });
+    }
 
     // Refuse to clobber a live record that already owns this reference code.
     var liveExisting = await db.Accidents.FirstOrDefaultAsync(a => a.ReferenceCode == referenceCode && a.IsActive);
@@ -240,13 +254,8 @@ api.MapPost("/audit-trail/{id:int}/restore", async (AppDbContext db, ICurrentUse
         db.Accidents.Add(restored);
     }
 
-    // Save the restored record with auditing suppressed: re-activating the row is a normal modify
-    // that would log a redundant Update, but the explicit Restore entry below is the one we want.
-    auditState.Suppressed = true;
-    await db.SaveChangesAsync();
-    auditState.Suppressed = false;
-
-    // Append an explicit Restore audit entry.
+    // One explicit Restore entry, saved in the same SaveChanges as the record so both commit or
+    // neither does. Automatic auditing is off for this save, to avoid a redundant Update row.
     db.AuditTrails.Add(new AuditTrail
     {
         TableName = entry.TableName,
@@ -258,6 +267,7 @@ api.MapPost("/audit-trail/{id:int}/restore", async (AppDbContext db, ICurrentUse
         CreatedBy = currentUser.UserId,
         CreatedDate = DateTime.UtcNow
     });
+    auditState.Suppressed = true;
     await db.SaveChangesAsync();
 
     return Results.Ok(restored);
@@ -297,7 +307,7 @@ static void ApplySnapshot(Accident accident, Dictionary<string, string> snapshot
     if (snapshot.TryGetValue(nameof(Accident.Status), out var status)) accident.Status = status;
 }
 
-static void SeedData(AppDbContext db)
+static void SeedData(AppDbContext db, AuditState auditState)
 {
     if (db.Accidents.Any())
     {
@@ -310,7 +320,14 @@ static void SeedData(AppDbContext db)
     // Each operation is its own SaveChanges so it maps to exactly one audit row, in order.
     // This walks a believable incident lifecycle (log, triage, escalate, resolve, soft-delete)
     // so the audit trail opens with a real Insert / Update / Delete narrative, not a flat list
-    // of inserts. Actor + timestamp on the audit rows are re-stamped afterward (see below).
+    // of inserts. Actor + timestamp on the audit rows are re-stamped afterward 
+    void Save(string by, DateTime when)
+    {
+        auditState.Actor = by;
+        auditState.Timestamp = when;
+        db.SaveChanges();
+    }
+
     Accident Insert(string refCode, string title, string severity, string location, string status, string by, DateTime when)
     {
         var a = new Accident
@@ -319,7 +336,7 @@ static void SeedData(AppDbContext db)
             Status = status, IsActive = true, CreatedBy = by, CreatedDate = when
         };
         db.Accidents.Add(a);
-        db.SaveChanges();
+        Save(by, when);
         return a;
     }
 
@@ -328,7 +345,7 @@ static void SeedData(AppDbContext db)
         mutate(a);
         a.ModifiedBy = by;
         a.ModifiedDate = when;
-        db.SaveChanges();
+        Save(by, when);
     }
 
     void SoftDelete(Accident a, string by, DateTime when)
@@ -336,7 +353,7 @@ static void SeedData(AppDbContext db)
         a.IsActive = false;
         a.ModifiedBy = by;
         a.ModifiedDate = when;
-        db.SaveChanges();
+        Save(by, when);
     }
 
     var a1 = Insert("ACC-0001", "Forklift struck racking in Aisle 4", "High", "Warehouse B", "Open", "Jose Dimakita", At(6));
@@ -350,28 +367,8 @@ static void SeedData(AppDbContext db)
     Insert("ACC-0005", "Near-miss: pallet fell from height", "Medium", "Loading Dock", "Open", "Jose Dimakita", At(0.25));
     Update(a4, a => a.Status = "Resolved", "Joshua Bascos", At(0.08)); // most recent, lands at the top of the trail
 
-    // Re-stamp the generated audit rows with the real actor + time of each action. The
-    // interceptor excludes AuditTrail from its own walk, so editing these rows does not recurse.
-    var rows = db.AuditTrails.OrderBy(r => r.Id).ToList();
-    var meta = new (string By, DateTime When)[]
-    {
-        ("Jose Dimakita", At(6)),
-        ("Jose Dimakita", At(6).AddMinutes(12)),
-        ("Maria Clara", At(5)),
-        ("Maria Clara", At(5).AddMinutes(20)),
-        ("Jane Doe", At(4)),
-        ("Joshua Bascos", At(3)),
-        ("Jane Doe", At(2)),
-        ("Maria Clara", At(1)),
-        ("Jose Dimakita", At(0.25)),
-        ("Joshua Bascos", At(0.08)),
-    };
-    for (var i = 0; i < rows.Count && i < meta.Length; i++)
-    {
-        rows[i].CreatedBy = meta[i].By;
-        rows[i].CreatedDate = meta[i].When;
-    }
-    db.SaveChanges();
+    auditState.Actor = null;
+    auditState.Timestamp = null;
 }
 
 // Exposed so the test project can drive the app via WebApplicationFactory<Program>.

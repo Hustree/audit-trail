@@ -57,6 +57,14 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
     /// </summary>
     private void GenerateAuditEntries(AppDbContext context)
     {
+        // The log is append-only. This covers writes that go through SaveChanges only: see the
+        // limitations in ARCHITECTURE.md.
+        if (context.ChangeTracker.Entries<AuditTrail>()
+            .Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Audit entries are append-only.");
+        }
+
         // A code path (the restore flow) may opt this save out of automatic auditing because it
         // logs its own explicit entry instead.
         if (_auditState.Suppressed)
@@ -64,8 +72,8 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
             return;
         }
 
-        var actor = _currentUser.UserId;
-        var timestamp = DateTime.UtcNow;
+        var actor = _auditState.Actor ?? _currentUser.UserId;
+        var timestamp = _auditState.Timestamp ?? DateTime.UtcNow;
 
         var trackedEntries = context.ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted

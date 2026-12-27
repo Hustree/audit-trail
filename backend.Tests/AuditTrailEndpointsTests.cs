@@ -1,5 +1,8 @@
+using AuditTrailPoc.Api.Data;
 using AuditTrailPoc.Api.Domain;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -156,6 +159,77 @@ public sealed class AuditTrailEndpointsTests : IClassFixture<AuditTrailApiFactor
         page!.Result.Should().NotBeEmpty();
         page.Result.Should().OnlyContain(a => a.ActionType == nameof(ActionType.Delete));
         page.Result.Should().Contain(a => a.ReferenceCode == created.ReferenceCode);
+    }
+
+    [Fact]
+    public async Task Restore_returns_400_when_the_entry_is_not_a_Delete()
+    {
+        var client = _factory.CreateClient();
+
+        var created = await CreateAccident(client, "Original title");
+        await client.PutAsJsonAsync(
+            $"/api/accidents/{created.Id}",
+            new AccidentRequestBody("Newer title", "High", "Warehouse", "Resolved"));
+        await client.DeleteAsync($"/api/accidents/{created.Id}");
+
+        var updateEntry = (await GetAudits(client, referenceCode: created.ReferenceCode))
+            .First(a => a.ActionType == nameof(ActionType.Update));
+
+        var restore = await client.PostAsync($"/api/audit-trail/{updateEntry.Id}/restore", null);
+        restore.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var active = await GetActiveAccidents(client);
+        active.Should().NotContain(a => a.ReferenceCode == created.ReferenceCode);
+    }
+
+    [Fact]
+    public async Task Restore_returns_409_when_a_newer_delete_exists_for_the_record()
+    {
+        var client = _factory.CreateClient();
+
+        var created = await CreateAccident(client, "First version");
+        await client.DeleteAsync($"/api/accidents/{created.Id}");
+        var oldDelete = (await GetAudits(client, referenceCode: created.ReferenceCode))
+            .First(a => a.ActionType == nameof(ActionType.Delete));
+
+        await client.PostAsync($"/api/audit-trail/{oldDelete.Id}/restore", null);
+        await client.PutAsJsonAsync(
+            $"/api/accidents/{created.Id}",
+            new AccidentRequestBody("Second version", "High", "Warehouse", "Resolved"));
+        await client.DeleteAsync($"/api/accidents/{created.Id}");
+
+        var restore = await client.PostAsync($"/api/audit-trail/{oldDelete.Id}/restore", null);
+        restore.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var active = await GetActiveAccidents(client);
+        active.Should().NotContain(a => a.ReferenceCode == created.ReferenceCode);
+    }
+
+    [Fact]
+    public async Task Restore_changes_nothing_when_its_audit_entry_cannot_be_written()
+    {
+        await using var factory = new AuditTrailApiFactory();
+        var client = factory.CreateClient();
+
+        var created = await CreateAccident(client, "Atomic G");
+        await client.DeleteAsync($"/api/accidents/{created.Id}");
+        var deleteEntry = (await GetAudits(client, referenceCode: created.ReferenceCode))
+            .First(a => a.ActionType == nameof(ActionType.Delete));
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER fail_restore BEFORE INSERT ON AuditTrails " +
+                "WHEN NEW.ActionType = 'Restore' BEGIN SELECT RAISE(ABORT, 'audit write failed'); END;");
+        }
+
+        var failure = await Record.ExceptionAsync(async () =>
+            (await client.PostAsync($"/api/audit-trail/{deleteEntry.Id}/restore", null)).EnsureSuccessStatusCode());
+        failure.Should().NotBeNull();
+
+        var active = await GetActiveAccidents(client);
+        active.Should().NotContain(a => a.ReferenceCode == created.ReferenceCode);
     }
 
     // --- helpers ---

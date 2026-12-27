@@ -209,5 +209,26 @@ public sealed class AuditInterceptorTests : IDisposable
         entry.CreatedBy.Should().Be(customActor);
     }
 
+    [Theory]
+    [InlineData(EntityState.Modified)]
+    [InlineData(EntityState.Deleted)]
+    public async Task Changing_an_existing_audit_row_is_refused(EntityState state)
+    {
+        await using (var seed = CreateContext())
+        {
+            seed.Accidents.Add(NewAccident());
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = CreateContext();
+        var row = await db.AuditTrails.SingleAsync();
+        row.CreatedBy = "someone-else";
+        db.Entry(row).State = state;
+
+        var save = () => db.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<InvalidOperationException>();
+    }
+
     public void Dispose() => _connection.Dispose();
 }
