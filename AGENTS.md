@@ -59,8 +59,8 @@ those JSON snapshots and renders a field-level diff (`computeDiff` in `shared/di
 
 ## Things worth knowing before you change anything
 
-- **Restore** (`POST /api/audit-trail/{id}/restore`) re-activates a soft-deleted row (or recreates
-  it from the snapshot) and logs a single explicit `Restore` entry. The re-activation save is opted
+- **Restore** (`POST /api/audit-trail/{id}/restore`) accepts only the newest `Delete` entry of a record,
+  re-activates the row (or recreates it from the snapshot) and logs a single explicit `Restore` entry. The re-activation save is opted
   out of automatic auditing via `AuditState` (see `AuditSaveChangesInterceptor`), so it does not
   also log a redundant `Update`.
 - **Timestamps**: the API returns naive UTC timestamps (no zone). The frontend normalizes them as

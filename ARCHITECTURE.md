@@ -104,14 +104,14 @@ sequenceDiagram
 
 ## The restore flow
 
-The reference system it was extracted from captured the snapshot but never exposed an undo. This project adds one, because the snapshot already contains everything needed.
+The snapshot already contains everything needed for an undo.
 
 `POST /api/audit-trail/{id}/restore`:
 
-1. Load the audit entry; read its `OldData` snapshot and `ReferenceCode`.
-2. **Refuse with `409`** if a *live* record already owns that reference code (never clobber newer data).
-3. Re-activate the soft-deleted row (or recreate it) from the snapshot.
-4. That re-activation is itself a change, so the interceptor audits it; the endpoint also writes an explicit `Restore` entry.
+1. Load the audit entry. **Refuse with `400`** unless it is a `Delete` entry.
+2. **Refuse with `409`** if the record was deleted again later (an older snapshot would throw away newer edits), or if a *live* record already owns that reference code.
+3. Re-activate the soft-deleted row (or recreate it) from the `OldData` snapshot.
+4. Add one explicit `Restore` entry and save it together with the record, with automatic auditing off for that save, so both commit or neither does.
 
 History stays **append-only**: a restore never rewrites the past, it adds to it. You can always see who restored what, and when.
 
@@ -134,7 +134,7 @@ History stays **append-only**: a restore never rewrites the past, it adds to it.
 
 ## Design decisions and tradeoffs
 
-- **Interceptor over per-service calls.** The original implementation called a helper in every service method. An interceptor centralizes it: impossible to forget, and new entities are audited for free. Tradeoff: it is "magic" that a reader has to discover, hence this document.
+- **Interceptor over per-service calls.** Calling an audit helper in every service method is easy to forget. An interceptor centralizes it: impossible to forget, and new entities are audited for free. Tradeoff: it is "magic" that a reader has to discover, hence this document.
 - **Same-transaction writes.** Auditing in the same change set guarantees consistency but means audit volume scales with write volume. For very high throughput you would batch or offload (see below).
 - **Action/module stored as strings.** Human-readable in the database and in exports, at the cost of a few bytes.
 - **String JSON snapshots.** Simple and portable. The tradeoff is no typed querying inside a snapshot; if you need that, store JSONB (Postgres) and index it.
@@ -143,7 +143,8 @@ History stays **append-only**: a restore never rewrites the past, it adds to it.
 
 This is a teaching/reference project. Before using the pattern in production:
 
-- **Separate, append-only store.** Keep audit rows in a different schema or database with no application delete path, so audit history cannot be tampered with. (The system this was extracted from used a separate audit database surfaced through a view.)
+- **Separate, append-only store.** Keep audit rows in a different schema or database with no application delete path, so audit history cannot be tampered with.
+- **Writes that skip the change tracker.** `ExecuteUpdate`, `ExecuteDelete`, `ExecuteSqlRaw` and direct database access are not captured. Ban them for audited tables, or capture with database triggers as well.
 - **Real authentication.** `CurrentUser` is stubbed via a header; wire it to your real identity.
 - **Sensitive-field redaction.** Exclude secrets/PII from snapshots (extend the property filter in the interceptor).
 - **Retention.** `OldData`/`NewData` are unbounded text; plan archival for high-volume tables.

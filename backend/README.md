@@ -15,7 +15,7 @@ dotnet run
 ```
 
 The API listens on **http://localhost:5080** and allows CORS from **http://localhost:4200**.
-On startup it creates and seeds a SQLite database (`audittrail.db`) with three sample accidents.
+On startup it creates and seeds a SQLite database (`audittrail.db`) with five sample accidents and their history.
 No SQL Server, no Docker, no migrations - a single `dotnet run`.
 
 To attribute audit entries to a specific actor, send an `X-Demo-User` header (defaults to
@@ -51,7 +51,7 @@ curl -X POST http://localhost:5080/api/accidents \
 | `PUT` | `/api/accidents/{id}` | Update an accident. Body: `{ title, severity, location, status }`. |
 | `DELETE` | `/api/accidents/{id}` | Soft-delete (sets `IsActive = false`). Returns 204. |
 | `GET` | `/api/audit-trail?tableName&actionType&module&createdBy&createdDate&pageIndex&pageSize&sortKey&sortDirection` | List audit entries, newest first, with per-field filters. |
-| `POST` | `/api/audit-trail/{id}/restore` | Restore an accident from the entry's `OldData` snapshot and log a **Restore** entry. 404 if the entry is missing; 409 if a live accident already owns that reference code. |
+| `POST` | `/api/audit-trail/{id}/restore` | Restore an accident from a `Delete` entry's `OldData` snapshot and log a **Restore** entry. 404 if the entry is missing; 400 if it is not a `Delete`; 409 if a newer `Delete` exists or a live accident already owns that reference code. |
 
 All responses are camelCase JSON. List endpoints return
 `{ result, pageIndex, pageSize, totalRecords }`.
@@ -69,7 +69,8 @@ dotnet test AuditTrail.sln
 
 ## Notes
 
-- The audit table is **append-only** - the app never updates or deletes audit rows.
+- The audit table is **append-only**: `SaveChanges` refuses to update or delete audit rows.
+- `ExecuteUpdate`, `ExecuteDelete` and raw SQL skip the interceptor, so they are not audited.
 - In production the audit store would ideally live in a separate database/schema so application
   deletes cannot touch history. This POC collapses to a single SQLite file for simplicity.
 - Authentication is stubbed (current-user service + `X-Demo-User` header). A real target wires

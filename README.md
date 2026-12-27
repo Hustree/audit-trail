@@ -31,12 +31,12 @@ It is intentionally small and dependency-light so you can read the whole thing i
 
 - **Automatic capture** of every Insert / Update / Delete via an EF Core `SaveChangesInterceptor`. Add a column tomorrow, it is audited with no extra code.
 - **Who / what / when** on every entry: actor, action, entity, table, UTC timestamp.
-- **Before/after JSON snapshots**, with the primary key and configurable sensitive fields excluded.
+- **Before/after JSON snapshots**, with the primary key excluded.
 - **Soft-delete awareness:** an `IsActive` flip is recorded as a real `Delete`, not a confusing `Update`.
 - **No-op suppression:** saves that change nothing write nothing.
 - **Field-level diff UI:** every change renders as a unified change-row (`field · old → new`, with colorblind-safe `+ / − / ~` glyphs), and the classic side-by-side layout is one click away.
 - **Three ways to read the log:** Detailed (the full diff), Compact (one scannable line per change), and Timeline (grouped by day on a rail).
-- **One-click Restore:** rebuild a deleted record from its snapshot. The restore is itself audited, so history stays append-only.
+- **One-click Restore:** rebuild a deleted record from its newest delete snapshot. The restore is itself audited, so history stays append-only.
 - **Filter + export:** filter by action, module, actor, and date, and export the view to CSV.
 - **Polished admin UI:** light and dark themes, accent and density controls (persisted), styled dialogs and toasts, skeleton loading, and an optional guided tour. Angular standalone with signals, no UI library.
 
@@ -64,6 +64,19 @@ The entire mechanism is a single interceptor that runs inside the same transacti
 On every `SaveChanges`, the interceptor walks the change tracker, classifies each touched entity, serializes the relevant snapshot side(s), and appends an `AuditTrail` row, all before the transaction commits. See [`backend/Auditing/AuditSaveChangesInterceptor.cs`](backend/Auditing/AuditSaveChangesInterceptor.cs).
 
 > 📖 **Want the full walkthrough** (action classification, soft-delete handling, the restore flow, a sequence diagram, and how to port the pattern to another ORM)? See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## ⚠️ Limits you should know
+
+This is a reference for the capture pattern, meant to run on your own machine. Do not deploy it as is.
+
+- **No authentication or authorization.** Anyone who can reach the API can read the log and restore records.
+- **The actor is not proven.** It comes from the `X-Demo-User` header, which the caller can set to anything.
+- **Only `SaveChanges` is captured.** `ExecuteUpdate`, `ExecuteDelete`, raw SQL and direct database access skip the interceptor.
+- **Append-only is an application rule.** `SaveChanges` refuses to change audit rows, but anything with database access can.
+- **No masking.** Every property except the primary key goes into the snapshot, secrets and personal data included.
+- **Restore knows the incident fields only** (title, severity, location, status). Capture is generic, restore is not.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md#limitations-and-production-hardening) for how to harden it.
 
 ## 🚀 Quick start
 
@@ -127,7 +140,7 @@ Base URL `http://localhost:5080/api`. Pass an optional `X-Demo-User` header to s
 | `PUT` | `/accidents/{id}` | Update, writes an `Update` audit entry |
 | `DELETE` | `/accidents/{id}` | Soft-delete, writes a `Delete` audit entry |
 | `GET` | `/audit-trail` | List audit entries (filter: `actionType`, `module`, `createdBy`, `createdDate`, paged, sorted) |
-| `POST` | `/audit-trail/{id}/restore` | Restore a record from an entry's snapshot, writes a `Restore` entry |
+| `POST` | `/audit-trail/{id}/restore` | Restore from the record's newest `Delete` entry, writes a `Restore` entry |
 
 ## 🗂️ Project structure
 

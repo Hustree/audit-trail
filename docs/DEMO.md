@@ -27,11 +27,11 @@ cd frontend && npm start
 
 Or both at once from the repo root: `make dev`. Then open http://localhost:4200.
 
-**For a pristine demo** (reset to the three seed incidents, clear any test data):
+**For a pristine demo** (reset to the seeded incidents, clear any test data):
 
 ```bash
 make clean                 # removes build artifacts + the SQLite demo DB
-cd backend && dotnet run   # restarts and reseeds ACC-0001 / 0002 / 0003
+cd backend && dotnet run   # restarts and reseeds ACC-0001 to ACC-0005
 ```
 
 Whatever theme and accent you last picked persists in localStorage. That is intentional, it remembers
@@ -52,7 +52,7 @@ sitting in the trail ready to restore); four different people made the changes o
 
 > "This is Audit Trail. Every change to a record gets logged automatically, field by field. _(point
 > at the top entry)_ Here's the most recent one: a status moved from Investigating to Resolved, by
-> safety.admin, an hour ago. _(switch Detailed / Compact / Timeline)_ You can read the whole history
+> Joshua Bascos, a couple of hours ago. _(switch Detailed / Compact / Timeline)_ You can read the whole history
 > three ways. And nothing is ever lost: this slip-on-floor incident was deleted as a duplicate, but
 > _(click Restore on the ACC-0003 Delete row)_ I can bring it straight back from the log, and the
 > restore itself gets recorded. Captured automatically, readable any way you like, and reversible."
@@ -70,7 +70,7 @@ Read it almost word-for-word. Each beat flows into the next. Italic _(cues)_ tel
 **② Point at one entry.**
 > "Each row is a single change. Take this one _(point to an Update entry)_. It doesn't just say
 > 'something changed,' it tells you exactly which field, and what it went from and to. You can see
-> this one flipped from `false` to `true`. The little marks on the left, plus / minus / tilde, tell
+> this status moved from `Investigating` to `Resolved`. The little marks on the left, plus / minus / tilde, tell
 > you at a glance whether something was added, removed, or edited, so you're never relying on color
 > alone. And if I want the whole picture, including the fields that *didn't* change, I just hit
 > **Expand**. _(click Expand)_"
@@ -126,5 +126,5 @@ Read it almost word-for-word. Each beat flows into the next. Italic _(cues)_ tel
 |---|---|
 | Tables are empty, or "Is the API running on :5080?" | The backend isn't up. `cd backend && dotnet run`. |
 | "Port 4200 in use" when starting the app | Start on another port: `npm start -- --port 4300`. |
-| You want a clean slate | `make clean`, then restart the backend (reseeds three incidents). |
+| You want a clean slate | `make clean`, then restart the backend (reseeds the five incidents). |
 | Theme looks odd from a past run | It's remembering your last choice; toggle it back with the moon / sun. |
