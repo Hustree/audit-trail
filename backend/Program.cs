@@ -10,6 +10,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 const string FrontendCors = "FrontendCors";
+const int MaxPageSize = 200;
 
 builder.Services.AddCors(options =>
 {
@@ -67,7 +68,7 @@ var api = app.MapGroup("/api");
 api.MapGet("/accidents", async (AppDbContext db, int pageIndex = 1, int pageSize = 10) =>
 {
     pageIndex = pageIndex < 1 ? 1 : pageIndex;
-    pageSize = pageSize < 1 ? 10 : pageSize;
+    pageSize = pageSize < 1 ? 10 : Math.Min(pageSize, MaxPageSize);
 
     var query = db.Accidents.AsNoTracking().Where(a => a.IsActive);
     var total = await query.CountAsync();
@@ -83,6 +84,11 @@ api.MapGet("/accidents", async (AppDbContext db, int pageIndex = 1, int pageSize
 
 api.MapPost("/accidents", async (AppDbContext db, ICurrentUser currentUser, AccidentRequest request) =>
 {
+    if (string.IsNullOrWhiteSpace(request.Title))
+    {
+        return Results.BadRequest(new { message = "A title is required." });
+    }
+
     // The next code is read and used in one transaction. On SQLite this takes the write lock up
     // front, so two creates at the same time cannot read the same number.
     await using var transaction = await db.Database.BeginTransactionAsync();
@@ -109,6 +115,11 @@ api.MapPost("/accidents", async (AppDbContext db, ICurrentUser currentUser, Acci
 
 api.MapPut("/accidents/{id:int}", async (AppDbContext db, ICurrentUser currentUser, int id, AccidentRequest request) =>
 {
+    if (request.Title is not null && string.IsNullOrWhiteSpace(request.Title))
+    {
+        return Results.BadRequest(new { message = "A title is required." });
+    }
+
     var accident = await db.Accidents.FirstOrDefaultAsync(a => a.Id == id && a.IsActive);
     if (accident is null)
     {
@@ -167,7 +178,7 @@ api.MapGet("/audit-trail", async (
     int pageSize = 10) =>
 {
     pageIndex = pageIndex < 1 ? 1 : pageIndex;
-    pageSize = pageSize < 1 ? 10 : pageSize;
+    pageSize = pageSize < 1 ? 10 : Math.Min(pageSize, MaxPageSize);
 
     var query = db.AuditTrails.AsNoTracking().AsQueryable();
 

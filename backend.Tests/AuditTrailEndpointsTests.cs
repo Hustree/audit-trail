@@ -290,6 +290,42 @@ public sealed class AuditTrailEndpointsTests : IClassFixture<AuditTrailApiFactor
         audits.Should().ContainSingle().Which.ActionType.Should().Be(nameof(ActionType.Insert));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task Post_without_a_title_is_rejected(string? title)
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/accidents", new { title });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Put_with_a_blank_title_is_rejected_and_changes_nothing()
+    {
+        var client = _factory.CreateClient();
+        var created = await CreateAccident(client, "Keeps its title");
+
+        var put = await client.PutAsJsonAsync($"/api/accidents/{created.Id}", new { title = " " });
+
+        put.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await GetActiveAccidents(client)).Single(a => a.Id == created.Id).Title.Should().Be("Keeps its title");
+    }
+
+    [Theory]
+    [InlineData("accidents")]
+    [InlineData("audit-trail")]
+    public async Task List_page_size_is_capped(string list)
+    {
+        var client = _factory.CreateClient();
+
+        var page = await client.GetFromJsonAsync<PagedDto<JsonElement>>($"/api/{list}?pageSize=2000000000", Json);
+
+        page!.PageSize.Should().Be(200);
+    }
+
     // --- helpers ---
 
     private async Task<AccidentDto> CreateAccident(HttpClient client, string title)
