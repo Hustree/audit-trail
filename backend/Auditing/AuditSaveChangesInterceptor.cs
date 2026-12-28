@@ -4,6 +4,7 @@ using AuditTrailPoc.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 namespace AuditTrailPoc.Api.Auditing;
@@ -188,10 +189,21 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
             .Where(p => !excluded.Contains(p.Name))
             .ToDictionary(
                 p => p.Name,
-                p => values[p]?.ToString() ?? "null");
+                p => FormatValue(values[p]));
 
         return filtered.Count > 0
             ? JsonSerializer.Serialize(filtered)
             : "{}";
     }
+
+    /// <summary>
+    /// Writes a value the same way on every server, whatever its culture. Dates keep their full
+    /// precision, so no change to a date is mistaken for a no-op.
+    /// </summary>
+    private static string FormatValue(object? value) => value switch
+    {
+        null => "null",
+        DateTime date => date.ToString("yyyy-MM-ddTHH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture),
+        _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "null"
+    };
 }

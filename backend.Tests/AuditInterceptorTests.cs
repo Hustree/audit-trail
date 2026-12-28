@@ -5,6 +5,7 @@ using AuditTrailPoc.Api.Services;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using System.Text.Json;
 using Xunit;
 
@@ -228,6 +229,44 @@ public sealed class AuditInterceptorTests : IDisposable
         var save = () => db.SaveChangesAsync();
 
         await save.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task Snapshot_values_do_not_depend_on_the_server_culture()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+        try
+        {
+            await using var db = CreateContext();
+            var accident = NewAccident();
+            accident.CreatedDate = new DateTime(2026, 3, 4, 13, 5, 6, DateTimeKind.Utc);
+            db.Accidents.Add(accident);
+            await db.SaveChangesAsync();
+
+            var entry = await db.AuditTrails.SingleAsync();
+            var newData = JsonSerializer.Deserialize<Dictionary<string, string>>(entry.NewData)!;
+
+            newData[nameof(Accident.CreatedDate)].Should().Be("2026-03-04T13:05:06");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public async Task A_date_change_smaller_than_a_second_is_still_audited()
+    {
+        await using var db = CreateContext();
+        var accident = NewAccident();
+        db.Accidents.Add(accident);
+        await db.SaveChangesAsync();
+
+        accident.CreatedDate = accident.CreatedDate.AddTicks(1);
+        await db.SaveChangesAsync();
+
+        (await db.AuditTrails.CountAsync(e => e.ActionType == nameof(ActionType.Update))).Should().Be(1);
     }
 
     public void Dispose() => _connection.Dispose();
