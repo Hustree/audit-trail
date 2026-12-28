@@ -79,4 +79,21 @@ test.describe('Audit trail end-to-end', () => {
     await expect(page.locator('span.act-Update').first()).toBeVisible();
     await expect(page.locator('span.act-Delete').first()).toBeVisible();
   });
+
+  test('the delete dialog starts on Cancel, and Enter there deletes nothing', async ({ page }) => {
+    const deletes: string[] = [];
+    page.on('request', (r) => r.method() === 'DELETE' && deletes.push(r.url()));
+    await page.goto('/accidents');
+    const first = page.locator(incidentsRow).filter({ has: page.locator('td.num') }).first();
+
+    await first.getByRole('button', { name: 'Delete', exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeFocused();
+    await cancel.press('Enter');
+
+    await expect(dialog).toHaveCount(0);
+    await page.waitForTimeout(500); // a wrong delete would be sent in this window
+    expect(deletes).toEqual([]);
+  });
 });

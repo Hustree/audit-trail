@@ -1,4 +1,4 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, inject, viewChild } from '@angular/core';
 import { IconComponent } from './icon.component';
 import { ConfirmService } from './confirm.service';
 
@@ -18,7 +18,7 @@ import { ConfirmService } from './confirm.service';
             </div>
           </div>
           <div class="d-actions">
-            <button class="btn" (click)="svc.cancel()">{{ c.cancelLabel || 'Cancel' }}</button>
+            <button #cancelButton class="btn" (click)="svc.cancel()">{{ c.cancelLabel || 'Cancel' }}</button>
             <button
               class="btn {{ c.tone === 'danger' ? 'btn-danger' : 'btn-primary' }}"
               (click)="svc.confirm()"
@@ -33,6 +33,12 @@ import { ConfirmService } from './confirm.service';
 })
 export class ConfirmDialogComponent {
   svc = inject(ConfirmService);
+  private cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
+
+  constructor() {
+    // Start on the safe choice. Enter and Space then press whichever button has focus.
+    effect(() => this.cancelButton()?.nativeElement.focus());
+  }
 
   onBackdrop(e: MouseEvent): void {
     if (e.target === e.currentTarget) this.svc.cancel();
@@ -40,8 +46,6 @@ export class ConfirmDialogComponent {
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (!this.svc.config()) return;
-    if (e.key === 'Escape') this.svc.cancel();
-    if (e.key === 'Enter') this.svc.confirm();
+    if (this.svc.config() && e.key === 'Escape') this.svc.cancel();
   }
 }
