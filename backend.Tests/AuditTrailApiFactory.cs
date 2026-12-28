@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AuditTrailPoc.Tests;
@@ -30,6 +31,7 @@ public sealed class AuditTrailApiFactory : WebApplicationFactory<Program>
             // Drop the app's default DbContext registration (file-backed SQLite).
             var descriptors = services
                 .Where(d => d.ServiceType == typeof(DbContextOptions<AppDbContext>)
+                            || d.ServiceType == typeof(IDbContextOptionsConfiguration<AppDbContext>)
                             || d.ServiceType == typeof(AppDbContext))
                 .ToList();
             foreach (var d in descriptors)

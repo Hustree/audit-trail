@@ -52,7 +52,7 @@ public sealed class AuditTrailEndpointsTests : IClassFixture<AuditTrailApiFactor
         created!.Title.Should().Be("Gas leak A");
 
         var audits = await GetAudits(client, referenceCode: created.ReferenceCode);
-        audits.Should().Contain(a => a.ActionType == nameof(ActionType.Insert));
+        audits.Should().ContainSingle().Which.ActionType.Should().Be(nameof(ActionType.Insert));
     }
 
     [Fact]
