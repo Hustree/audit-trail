@@ -8,7 +8,7 @@ A small, production-shaped reference implementation of a system-wide audit log f
 
 [![CI](https://github.com/Hustree/audit-trail/actions/workflows/ci.yml/badge.svg)](https://github.com/Hustree/audit-trail/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![.NET 9](https://img.shields.io/badge/.NET-9.0-512BD4?logo=dotnet&logoColor=white)
+![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![Angular](https://img.shields.io/badge/Angular-standalone-DD0031?logo=angular&logoColor=white)
 ![EF Core](https://img.shields.io/badge/EF%20Core-SQLite-512BD4)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
@@ -37,7 +37,7 @@ It is intentionally small and dependency-light so you can read the whole thing i
 - **Field-level diff UI:** every change renders as a unified change-row (`field · old → new`, with colorblind-safe `+ / − / ~` glyphs), and the classic side-by-side layout is one click away.
 - **Three ways to read the log:** Detailed (the full diff), Compact (one scannable line per change), and Timeline (grouped by day on a rail).
 - **One-click Restore:** rebuild a deleted record from its newest delete snapshot. The restore is itself audited, so history stays append-only.
-- **Filter + export:** filter by action, module, actor, and date, and export the view to CSV.
+- **Filter + export:** filter by action, module, actor, and date, and export the loaded view to CSV.
 - **Polished admin UI:** light and dark themes, accent and density controls (persisted), styled dialogs and toasts, skeleton loading, and an optional guided tour. Angular standalone with signals, no UI library.
 
 ## 🏗️ How it works (the one idea worth stealing)
@@ -74,13 +74,15 @@ This is a reference for the capture pattern, meant to run on your own machine. D
 - **Only `SaveChanges` is captured.** `ExecuteUpdate`, `ExecuteDelete`, raw SQL and direct database access skip the interceptor.
 - **Append-only is an application rule.** `SaveChanges` refuses to change audit rows, but anything with database access can.
 - **No masking.** Every property except the primary key goes into the snapshot, secrets and personal data included.
+- **The UI loads the newest 200 entries.** Its filters and CSV export work on those, and it says so when there are more. The API filters and pages the whole log.
+- **Give a new audited entity a `ReferenceCode`.** Without one, its `Insert` entry records EF Core's temporary key, not the real one.
 - **Restore knows the incident fields only** (title, severity, location, status). Capture is generic, restore is not.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md#limitations-and-production-hardening) for how to harden it.
 
 ## 🚀 Quick start
 
-You need the [.NET 9 SDK](https://dotnet.microsoft.com/download) and [Node 20+](https://nodejs.org).
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js](https://nodejs.org) 22.12+ or 24.
 
 ```bash
 # 1. Backend  (http://localhost:5080)
@@ -146,7 +148,7 @@ Base URL `http://localhost:5080/api`. Pass an optional `X-Demo-User` header to s
 
 ```
 audit-trail/
-├── backend/                       # .NET 9 minimal API + EF Core (SQLite)
+├── backend/                       # .NET 10 minimal API + EF Core (SQLite)
 │   ├── Auditing/
 │   │   └── AuditSaveChangesInterceptor.cs   ← the audit mechanism
 │   ├── Data/AppDbContext.cs

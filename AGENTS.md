@@ -9,7 +9,7 @@ most: `backend/Auditing/AuditSaveChangesInterceptor.cs`.
 A small, production-shaped reference implementation of a system-wide audit log. Every create,
 update, and delete is captured automatically at the ORM boundary (an EF Core
 `SaveChangesInterceptor`), rendered as a field-level before/after diff, and any deletion can be
-restored from its snapshot. Backend is a .NET 9 minimal API on EF Core + SQLite; frontend is an
+restored from its snapshot. Backend is a .NET 10 minimal API on EF Core + SQLite; frontend is an
 Angular standalone app.
 
 ## Run it

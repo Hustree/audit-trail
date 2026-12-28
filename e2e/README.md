@@ -20,4 +20,5 @@ By default Playwright starts the backend on `:5080` and the Angular app on `:420
 ## What it covers
 
 - `a CRUD lifecycle is fully audited and a delete can be restored` — creates an accident, edits its severity, deletes it, confirms the Insert / Update / Delete entries appear in the audit trail, restores it, and confirms it is live again.
-- `the audit tab loads and shows the seeded entries` — smoke test for the audit view.
+- `the audit trail loads and shows the seeded entries` — smoke test for the audit view.
+- `the delete dialog starts on Cancel, and Enter there deletes nothing`: keyboard safety of the confirm dialog.

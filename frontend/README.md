@@ -13,7 +13,7 @@ audit-log accountability layer over a simple CRUD entity.
 ## Prerequisites
 
 This frontend talks to a .NET API at **`http://localhost:5080/api`**
-(see `src/environments/environment.ts`). The API is built separately. The UI will
+(see `src/environments/environment.ts`). The API is in `../backend`. The UI will
 load and render without it, but data calls will show an error banner until the API
 is running on port **5080**.
 

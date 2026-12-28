@@ -1,6 +1,6 @@
 # AuditTrailPoc.Api
 
-A small .NET 9 minimal-API proof of concept for a **change-tracker audit log** with
+A small .NET 10 minimal-API proof of concept for a **change-tracker audit log** with
 **restore-from-snapshot**. It demonstrates an EF Core `SaveChangesInterceptor` that walks the
 change tracker on every save, diffs each mutated entity, and writes an immutable before/after
 JSON snapshot into an audit table - so every create, update, and delete answers *who* changed
@@ -39,6 +39,7 @@ curl -X POST http://localhost:5080/api/accidents \
 - serializes the relevant snapshot side(s) with `System.Text.Json`, excluding the primary key
   (Insert → NewData only, Delete → OldData only, Update → both);
 - skips no-op updates where OldData equals NewData;
+- writes values the same way whatever the server culture (dates as `yyyy-MM-ddTHH:mm:ss`, in UTC);
 - resolves the actor from a scoped current-user service and the table name from EF metadata;
 - adds the generated audit rows to the same transaction so they persist atomically.
 
@@ -46,11 +47,11 @@ curl -X POST http://localhost:5080/api/accidents \
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/accidents?pageIndex&pageSize` | List active accidents, newest first (paged envelope). |
-| `POST` | `/api/accidents` | Create an accident (auto-generates `ACC-0001` style reference code). Body: `{ title, severity, location, status }`. |
-| `PUT` | `/api/accidents/{id}` | Update an accident. Body: `{ title, severity, location, status }`. |
+| `GET` | `/api/accidents?pageIndex&pageSize` | List active accidents, newest first (paged envelope, `pageSize` at most 200). |
+| `POST` | `/api/accidents` | Create an accident (auto-generates `ACC-0001` style reference code). Body: `{ title, severity, location, status }`; 400 without a title. |
+| `PUT` | `/api/accidents/{id}` | Update an accident. Body: `{ title, severity, location, status }`; 400 if the title is blank. An update that changes nothing writes no audit entry. |
 | `DELETE` | `/api/accidents/{id}` | Soft-delete (sets `IsActive = false`). Returns 204. |
-| `GET` | `/api/audit-trail?tableName&actionType&module&createdBy&createdDate&pageIndex&pageSize&sortKey&sortDirection` | List audit entries, newest first, with per-field filters. |
+| `GET` | `/api/audit-trail?tableName&actionType&module&createdBy&createdDate&pageIndex&pageSize&sortKey&sortDirection` | List audit entries, newest first, with per-field filters (`pageSize` at most 200). |
 | `POST` | `/api/audit-trail/{id}/restore` | Restore an accident from a `Delete` entry's `OldData` snapshot and log a **Restore** entry. 404 if the entry is missing; 400 if it is not a `Delete`; 409 if a newer `Delete` exists or a live accident already owns that reference code. |
 
 All responses are camelCase JSON. List endpoints return
