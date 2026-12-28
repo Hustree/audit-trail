@@ -19,29 +19,29 @@
       </h2>
 
       <div class="field" [class.invalid]="titleInvalid()">
-        <label>Title</label>
-        <input name="title" [ngModel]="form().title" (ngModelChange)="setField('title', $event)" placeholder="What happened?" />
+        <label for="incident-title">Title</label>
+        <input id="incident-title" name="title" [ngModel]="form().title" (ngModelChange)="setField('title', $event)" placeholder="What happened?" />
         @if (titleInvalid()) { <span class="err"><app-icon name="alert" [s]="12" /> A title is required</span> }
       </div>
 
       <div class="form-grid">
         <div class="field">
-          <label>Severity</label>
-          <select name="severity" [ngModel]="form().severity" (ngModelChange)="setField('severity', $event)">
+          <label for="incident-severity">Severity</label>
+          <select id="incident-severity" name="severity" [ngModel]="form().severity" (ngModelChange)="setField('severity', $event)">
             @for (o of severityOptions; track o) { <option>{{ o }}</option> }
           </select>
         </div>
         <div class="field">
-          <label>Status</label>
-          <select name="status" [ngModel]="form().status" (ngModelChange)="setField('status', $event)">
+          <label for="incident-status">Status</label>
+          <select id="incident-status" name="status" [ngModel]="form().status" (ngModelChange)="setField('status', $event)">
             @for (o of statusOptions; track o) { <option>{{ o }}</option> }
           </select>
         </div>
       </div>
 
       <div class="field">
-        <label>Location</label>
-        <input name="location" [ngModel]="form().location" (ngModelChange)="setField('location', $event)" placeholder="Where did it occur?" />
+        <label for="incident-location">Location</label>
+        <input id="incident-location" name="location" [ngModel]="form().location" (ngModelChange)="setField('location', $event)" placeholder="Where did it occur?" />
       </div>
 
       <div class="form-actions">

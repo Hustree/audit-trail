@@ -77,6 +77,10 @@ export class AuditTrailComponent {
   private entries = signal<AuditVM[]>([]);
   filter = signal<FilterState>({ ...EMPTY_FILTER });
 
+  /** The page loads one page from the API. Filters and export work on what is loaded. */
+  loaded = computed(() => this.entries().length);
+  total = signal(0);
+
   /** Module options derived from the loaded data. */
   moduleOptions = computed(() => {
     const set = new Set<string>();
@@ -142,6 +146,7 @@ export class AuditTrailComponent {
           .sort((a, b) => new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime())
           .map((e) => this.toVM(e));
         this.entries.set(rows);
+        this.total.set(res.totalRecords);
         this.loading.set(false);
       },
       error: () => {
@@ -249,6 +254,7 @@ export class AuditTrailComponent {
           .sort((a, b) => new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime())
           .map((e) => this.toVM(e));
         this.entries.set(rows);
+        this.total.set(res.totalRecords);
         const newest = rows.length ? Math.max(...rows.map((r) => r.id)) : null;
         this.flashId.set(newest);
         setTimeout(() => this.flashId.set(null), 1700);

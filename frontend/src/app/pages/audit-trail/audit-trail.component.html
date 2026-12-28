@@ -7,6 +7,9 @@
     </div>
     <div class="row">
       <span class="badge outline mono">{{ loading() ? '-' : rows().length }} entries</span>
+      @if (total() > loaded()) {
+        <span class="badge outline mono">only the newest {{ loaded() }} of {{ total() }} are loaded</span>
+      }
     </div>
   </div>
 
@@ -22,38 +25,38 @@
         <app-icon name="filter" [s]="15" /> Filters
         @if (activeCount() > 0) { <span class="activecount">{{ activeCount() }}</span> }
       </div>
-      <span class="muted" style="font-size: var(--fs-300)">{{ filtersOpen() ? 'Hide' : 'Show' }}</span>
+      <button type="button" class="linkbtn muted" style="font-size: var(--fs-300)" [attr.aria-expanded]="filtersOpen()">{{ filtersOpen() ? 'Hide' : 'Show' }}</button>
     </div>
 
     <div class="filter-body" [class.collapsed]="!filtersOpen()">
       <div class="filter-field">
-        <label>Search</label>
+        <label for="filter-search">Search</label>
         <div class="search-wrap">
           <span class="sicon"><app-icon name="search" [s]="15" /></span>
-          <input placeholder="Field, value, table…" [ngModel]="filter().q" (ngModelChange)="setField('q', $event)" />
+          <input id="filter-search" placeholder="Field, value, table…" [ngModel]="filter().q" (ngModelChange)="setField('q', $event)" />
         </div>
       </div>
       <div class="filter-field">
-        <label>Action type</label>
-        <select [ngModel]="filter().action" (ngModelChange)="setField('action', $event)">
+        <label for="filter-action">Action type</label>
+        <select id="filter-action" [ngModel]="filter().action" (ngModelChange)="setField('action', $event)">
           <option>All</option>
           @for (o of actionOptions; track o) { <option>{{ o }}</option> }
         </select>
       </div>
       <div class="filter-field">
-        <label>Module</label>
-        <select [ngModel]="filter().module" (ngModelChange)="setField('module', $event)">
+        <label for="filter-module">Module</label>
+        <select id="filter-module" [ngModel]="filter().module" (ngModelChange)="setField('module', $event)">
           <option>All</option>
           @for (o of moduleOptions(); track o) { <option>{{ o }}</option> }
         </select>
       </div>
       <div class="filter-field">
-        <label>Created by</label>
-        <input placeholder="username" [ngModel]="filter().by" (ngModelChange)="setField('by', $event)" />
+        <label for="filter-by">Created by</label>
+        <input id="filter-by" placeholder="username" [ngModel]="filter().by" (ngModelChange)="setField('by', $event)" />
       </div>
       <div class="filter-field">
-        <label>Created date</label>
-        <input type="date" [ngModel]="filter().date" (ngModelChange)="setField('date', $event)" />
+        <label for="filter-date">Created date</label>
+        <input id="filter-date" type="date" [ngModel]="filter().date" (ngModelChange)="setField('date', $event)" />
       </div>
     </div>
 
@@ -74,9 +77,9 @@
           <button [class.active]="tweaks.tweaks().diffLayout === 'columns'" (click)="tweaks.set('diffLayout', 'columns')">Side-by-side</button>
         </div>
         <div class="viewswitch" role="tablist" aria-label="Change history view">
-          <button role="tab" [class.active]="view() === 'detailed'" (click)="view.set('detailed')"><app-icon name="shield" [s]="13" /><span class="lbl">Detailed</span></button>
-          <button role="tab" [class.active]="view() === 'compact'" (click)="view.set('compact')"><app-icon name="filter" [s]="13" /><span class="lbl">Compact</span></button>
-          <button role="tab" [class.active]="view() === 'timeline'" (click)="view.set('timeline')"><app-icon name="clock" [s]="13" /><span class="lbl">Timeline</span></button>
+          <button role="tab" [attr.aria-selected]="view() === 'detailed'" [class.active]="view() === 'detailed'" (click)="view.set('detailed')"><app-icon name="shield" [s]="13" /><span class="lbl">Detailed</span></button>
+          <button role="tab" [attr.aria-selected]="view() === 'compact'" [class.active]="view() === 'compact'" (click)="view.set('compact')"><app-icon name="filter" [s]="13" /><span class="lbl">Compact</span></button>
+          <button role="tab" [attr.aria-selected]="view() === 'timeline'" [class.active]="view() === 'timeline'" (click)="view.set('timeline')"><app-icon name="clock" [s]="13" /><span class="lbl">Timeline</span></button>
         </div>
       </div>
     </div>
@@ -132,7 +135,7 @@
                   <button class="btn btn-sm" (click)="restore(e)"><app-icon name="restore" [s]="13" /> Restore</button>
                 }
               </div>
-              <span class="c-chev"><app-icon name="chevron" [s]="14" /></span>
+              <button type="button" class="c-chev" aria-label="Show changes" [attr.aria-expanded]="isOpen(e.id)"><app-icon name="chevron" [s]="14" /></button>
             </div>
             @if (isOpen(e.id)) {
               <div class="crow-detail">
@@ -177,7 +180,7 @@
                       @if (e.restorable) {
                         <button class="btn btn-sm" (click)="$event.stopPropagation(); restore(e)"><app-icon name="restore" [s]="13" /> Restore</button>
                       }
-                      <span class="c-chev"><app-icon name="chevron" [s]="14" /></span>
+                      <button type="button" class="c-chev" aria-label="Show changes" [attr.aria-expanded]="isOpen(e.id)"><app-icon name="chevron" [s]="14" /></button>
                     </div>
                     @if (isOpen(e.id)) {
                       <div class="tl-body">
