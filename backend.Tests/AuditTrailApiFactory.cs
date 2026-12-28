@@ -17,12 +17,21 @@ public sealed class AuditTrailApiFactory : WebApplicationFactory<Program>
 {
     // Kept open for the lifetime of the factory so the in-memory database survives between requests.
     private readonly SqliteConnection _connection;
+    private readonly string? _databaseFile;
 
     public AuditTrailApiFactory()
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
     }
+
+    /// <summary>
+    /// A database file, for tests that send requests in parallel: each request then opens its own
+    /// connection, as the running app does.
+    /// </summary>
+    private AuditTrailApiFactory(string databaseFile) : this() => _databaseFile = databaseFile;
+
+    public static AuditTrailApiFactory OnFile(string databaseFile) => new(databaseFile);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -43,7 +52,14 @@ public sealed class AuditTrailApiFactory : WebApplicationFactory<Program>
             // audit interceptor that the app registered as a scoped service.
             services.AddDbContext<AppDbContext>((sp, options) =>
             {
-                options.UseSqlite(_connection);
+                if (_databaseFile is null)
+                {
+                    options.UseSqlite(_connection);
+                }
+                else
+                {
+                    options.UseSqlite($"Data Source={_databaseFile};Pooling=False");
+                }
                 options.AddInterceptors(
                     sp.GetRequiredService<AuditTrailPoc.Api.Auditing.AuditSaveChangesInterceptor>());
             });

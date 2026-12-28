@@ -232,6 +232,51 @@ public sealed class AuditTrailEndpointsTests : IClassFixture<AuditTrailApiFactor
         active.Should().NotContain(a => a.ReferenceCode == created.ReferenceCode);
     }
 
+    [Fact]
+    public async Task Concurrent_creates_get_distinct_reference_codes()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"audit-{Guid.NewGuid():N}.db");
+        try
+        {
+            await using var factory = AuditTrailApiFactory.OnFile(file);
+            var client = factory.CreateClient();
+
+            var created = await Task.WhenAll(Enumerable.Range(0, 40)
+                .Select(i => Task.Run(() => CreateAccident(client, $"Parallel {i}"))));
+
+            created.Select(a => a.ReferenceCode).Should().OnlyHaveUniqueItems();
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public async Task Concurrent_restores_of_one_delete_write_a_single_Restore_entry()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"audit-{Guid.NewGuid():N}.db");
+        try
+        {
+            await using var factory = AuditTrailApiFactory.OnFile(file);
+            var client = factory.CreateClient();
+            var created = await CreateAccident(client, "Restore once");
+            await client.DeleteAsync($"/api/accidents/{created.Id}");
+            var deleteEntry = (await GetAudits(client, referenceCode: created.ReferenceCode))
+                .First(a => a.ActionType == nameof(ActionType.Delete));
+
+            await Task.WhenAll(Enumerable.Range(0, 20)
+                .Select(_ => Task.Run(() => client.PostAsync($"/api/audit-trail/{deleteEntry.Id}/restore", null))));
+
+            var audits = await GetAudits(client, referenceCode: created.ReferenceCode);
+            audits.Should().ContainSingle(a => a.ActionType == nameof(ActionType.Restore));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     // --- helpers ---
 
     private async Task<AccidentDto> CreateAccident(HttpClient client, string title)

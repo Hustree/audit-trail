@@ -19,7 +19,7 @@ public class AppDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.ReferenceCode).IsRequired();
             entity.Property(e => e.Title).IsRequired();
-            entity.HasIndex(e => e.ReferenceCode);
+            entity.HasIndex(e => e.ReferenceCode).IsUnique();
         });
 
         modelBuilder.Entity<AuditTrail>(entity =>

@@ -83,6 +83,9 @@ api.MapGet("/accidents", async (AppDbContext db, int pageIndex = 1, int pageSize
 
 api.MapPost("/accidents", async (AppDbContext db, ICurrentUser currentUser, AccidentRequest request) =>
 {
+    // The next code is read and used in one transaction. On SQLite this takes the write lock up
+    // front, so two creates at the same time cannot read the same number.
+    await using var transaction = await db.Database.BeginTransactionAsync();
     var nextNumber = (await db.Accidents.MaxAsync(a => (int?)a.Id) ?? 0) + 1;
 
     var accident = new Accident
@@ -99,6 +102,7 @@ api.MapPost("/accidents", async (AppDbContext db, ICurrentUser currentUser, Acci
 
     db.Accidents.Add(accident);
     await db.SaveChangesAsync();
+    await transaction.CommitAsync();
 
     return Results.Created($"/api/accidents/{accident.Id}", accident);
 });
@@ -199,6 +203,8 @@ api.MapGet("/audit-trail", async (
 
 api.MapPost("/audit-trail/{id:int}/restore", async (AppDbContext db, ICurrentUser currentUser, AuditState auditState, int id) =>
 {
+    // Checks and write share one transaction, so the same Delete cannot be restored twice at once.
+    await using var transaction = await db.Database.BeginTransactionAsync();
     var entry = await db.AuditTrails.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
     if (entry is null)
     {
@@ -269,6 +275,7 @@ api.MapPost("/audit-trail/{id:int}/restore", async (AppDbContext db, ICurrentUse
     });
     auditState.Suppressed = true;
     await db.SaveChangesAsync();
+    await transaction.CommitAsync();
 
     return Results.Ok(restored);
 });
