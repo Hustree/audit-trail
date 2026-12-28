@@ -277,6 +277,19 @@ public sealed class AuditTrailEndpointsTests : IClassFixture<AuditTrailApiFactor
         }
     }
 
+    [Fact]
+    public async Task Put_that_changes_nothing_writes_no_audit_entry()
+    {
+        var client = _factory.CreateClient();
+        var created = await CreateAccident(client, "Unchanged");
+
+        var put = await client.PutAsJsonAsync($"/api/accidents/{created.Id}", NewBody("Unchanged"));
+        put.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var audits = await GetAudits(client, referenceCode: created.ReferenceCode);
+        audits.Should().ContainSingle().Which.ActionType.Should().Be(nameof(ActionType.Insert));
+    }
+
     // --- helpers ---
 
     private async Task<AccidentDto> CreateAccident(HttpClient client, string title)

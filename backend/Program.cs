@@ -119,10 +119,14 @@ api.MapPut("/accidents/{id:int}", async (AppDbContext db, ICurrentUser currentUs
     accident.Severity = request.Severity ?? accident.Severity;
     accident.Location = request.Location ?? accident.Location;
     accident.Status = request.Status ?? accident.Status;
-    accident.ModifiedBy = currentUser.UserId;
-    accident.ModifiedDate = DateTime.UtcNow;
 
-    await db.SaveChangesAsync();
+    // Stamp only a real change, so saving the same values again writes no audit row.
+    if (db.Entry(accident).State == EntityState.Modified)
+    {
+        accident.ModifiedBy = currentUser.UserId;
+        accident.ModifiedDate = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+    }
 
     return Results.Ok(accident);
 });
