@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { saveAs } from 'file-saver';
 import { AuditTrailService } from '../../services/audit-trail.service';
@@ -57,6 +57,7 @@ const EMPTY_FILTER: FilterState = { action: 'All', module: 'All', by: '', date: 
   selector: 'app-audit-trail',
   standalone: true,
   imports: [FormsModule, IconComponent, DiffViewerComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './audit-trail.component.html',
 })
 export class AuditTrailComponent {

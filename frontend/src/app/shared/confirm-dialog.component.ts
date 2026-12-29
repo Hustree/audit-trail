@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, effect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, inject, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { IconComponent } from './icon.component';
 import { ConfirmService } from './confirm.service';
 
@@ -6,6 +6,7 @@ import { ConfirmService } from './confirm.service';
   selector: 'app-confirm-dialog',
   standalone: true,
   imports: [IconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (svc.config(); as c) {
       <div class="dialog-backdrop" (mousedown)="onBackdrop($event)">

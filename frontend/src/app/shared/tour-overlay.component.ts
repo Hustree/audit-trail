@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TourService } from './tour.service';
 
 interface Box {
@@ -14,6 +14,7 @@ const TIP_W = 320;
 @Component({
   selector: 'app-tour-overlay',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (tour.active()) {
       <div class="tour-block"></div>

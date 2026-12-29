@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, signal } from '@angular/core';
+import { Component, Input, OnChanges, signal, ChangeDetectionStrategy } from '@angular/core';
 import { IconComponent } from './icon.component';
 import { DiffField, GLYPH, computeDiff, fmtVal } from './diff.util';
 import { DiffLayout } from './tweaks.service';
@@ -14,6 +14,7 @@ interface ColLine {
   selector: 'app-diff-viewer',
   standalone: true,
   imports: [IconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div>
       <div class="diff-clamp" [class.open]="open()">

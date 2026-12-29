@@ -82,7 +82,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#limitations-and-production-hardening) for 
 
 ## 🚀 Quick start
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js](https://nodejs.org) 22.12+ or 24.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js](https://nodejs.org) 22.22.3+ or 24.15+.
 
 ```bash
 # 1. Backend  (http://localhost:5080)

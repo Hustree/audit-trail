@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { IconComponent } from './icon.component';
 import { ACCENTS, Density, Theme, TweaksService } from './tweaks.service';
 
@@ -7,6 +7,7 @@ import { ACCENTS, Density, Theme, TweaksService } from './tweaks.service';
   selector: 'app-tweaks-panel',
   standalone: true,
   imports: [IconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (!open()) {
       <button class="tweak-fab" title="Tweaks" (click)="open.set(true)">

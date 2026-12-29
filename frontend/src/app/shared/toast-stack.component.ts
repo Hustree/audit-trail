@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { IconComponent } from './icon.component';
 import { ToastService, ToastType } from './toast.service';
 
@@ -6,6 +6,7 @@ import { ToastService, ToastType } from './toast.service';
   selector: 'app-toast-stack',
   standalone: true,
   imports: [IconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="toast-stack" role="status" aria-live="polite">
       @for (t of toasts.items(); track t.id) {

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AccidentService } from '../../services/accident.service';
 import {
@@ -23,6 +23,7 @@ const STATUS_COLOR: Record<string, string> = {
   selector: 'app-accidents',
   standalone: true,
   imports: [FormsModule, IconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './accidents.component.html',
 })
 export class AccidentsComponent {

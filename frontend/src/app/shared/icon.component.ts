@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, inject } from '@angular/core';
+import { Component, Input, OnChanges, inject, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 /** Inner SVG markup for each icon (simple geometric strokes), ported from the design handoff. */
@@ -31,6 +31,7 @@ const PATHS: Record<string, string> = {
 @Component({
   selector: 'app-icon',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<span class="ico" style="display:inline-flex;line-height:0" [innerHTML]="svg"></span>`,
 })
 export class IconComponent implements OnChanges {

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { IconComponent } from './shared/icon.component';
 import { ToastStackComponent } from './shared/toast-stack.component';
@@ -21,6 +21,7 @@ import { TourService } from './shared/tour.service';
     TweaksPanelComponent,
     TourOverlayComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

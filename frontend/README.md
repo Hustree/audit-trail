@@ -1,6 +1,6 @@
 # Audit Trail POC — Frontend
 
-Angular 21 (standalone components) single-page app demonstrating an
+Angular 22 (standalone components) single-page app demonstrating an
 audit-log accountability layer over a simple CRUD entity.
 
 ## What's inside
@@ -32,7 +32,7 @@ npm run build   # ng build — outputs to dist/frontend
 
 ## Tests
 
-Unit tests run headlessly (Angular 21 `@angular/build:unit-test` builder on
+Unit tests run headlessly (Angular 22 `@angular/build:unit-test` builder on
 vitest + jsdom — no browser required, CI-safe).
 
 ```bash
