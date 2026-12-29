@@ -10,6 +10,7 @@ jobs:
   backend:
     name: Backend (.NET) build + test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -25,6 +26,7 @@ jobs:
   frontend:
     name: Frontend (Angular) build + test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -46,6 +48,8 @@ jobs:
     name: End-to-end (Playwright)
     # Playwright 1.60 has no Ubuntu 26.04 support yet, which ubuntu-latest now points to.
     runs-on: ubuntu-24.04
+    # Usually under 2 minutes; a slow package mirror has taken it past 5.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
